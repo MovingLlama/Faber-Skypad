@@ -4,10 +4,17 @@
             "user": {
                 "title": "Faber Skypad",
                 "data": {
-                    "remote_entity": "Remote Entity",
+                    "remote_entity": "Transmitter (remote or infrared)",
                     "power_sensor": "Power Sensor"
+                },
+                "data_description": {
+                    "remote_entity": "Remote entity (e.g. Broadlink) or infrared emitter of the HA infrared platform (e.g. ESPHome)."
                 }
             }
+        },
+        "error": {
+            "infrared_unavailable": "The HA infrared platform is not available (requires Home Assistant 2026.4 or newer).",
+            "not_an_emitter": "This infrared entity cannot transmit (receiver only). Please select an infrared emitter."
         }
     },
     "options": {
@@ -15,14 +22,19 @@
             "init": {
                 "title": "Faber Skypad",
                 "data": {
-                    "remote_entity": "Remote Entity",
+                    "remote_entity": "Transmitter (remote or infrared)",
                     "power_sensor": "Power Sensor",
                     "sync_delay": "Sync delay after commands"
                 },
                 "data_description": {
+                    "remote_entity": "Remote entity (e.g. Broadlink) or infrared emitter of the HA infrared platform (e.g. ESPHome).",
                     "sync_delay": "How long (seconds) after an own command the power sensor must not correct the state. Increase for slowly reporting sensors."
                 }
             }
+        },
+        "error": {
+            "infrared_unavailable": "The HA infrared platform is not available (requires Home Assistant 2026.4 or newer).",
+            "not_an_emitter": "This infrared entity cannot transmit (receiver only). Please select an infrared emitter."
         }
     },
     "entity": {

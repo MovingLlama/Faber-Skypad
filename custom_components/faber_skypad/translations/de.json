@@ -4,10 +4,17 @@
             "user": {
                 "title": "Faber Skypad",
                 "data": {
-                    "remote_entity": "Remote-Entität",
+                    "remote_entity": "Sender (Remote oder Infrarot)",
                     "power_sensor": "Leistungssensor"
+                },
+                "data_description": {
+                    "remote_entity": "Remote-Entität (z. B. Broadlink) oder Infrarot-Sender der HA-Infrarot-Plattform (z. B. ESPHome)."
                 }
             }
+        },
+        "error": {
+            "infrared_unavailable": "Die HA-Infrarot-Plattform ist nicht verfügbar (benötigt Home Assistant 2026.4 oder neuer).",
+            "not_an_emitter": "Diese Infrarot-Entität kann nicht senden (nur Empfänger). Bitte einen Infrarot-Sender wählen."
         }
     },
     "options": {
@@ -15,14 +22,19 @@
             "init": {
                 "title": "Faber Skypad",
                 "data": {
-                    "remote_entity": "Remote-Entität",
+                    "remote_entity": "Sender (Remote oder Infrarot)",
                     "power_sensor": "Leistungssensor",
                     "sync_delay": "Sync-Verzögerung nach Befehlen"
                 },
                 "data_description": {
+                    "remote_entity": "Remote-Entität (z. B. Broadlink) oder Infrarot-Sender der HA-Infrarot-Plattform (z. B. ESPHome).",
                     "sync_delay": "Wie lange (Sekunden) nach einem eigenen Befehl der Leistungssensor den Zustand nicht korrigieren darf. Bei träge meldenden Sensoren erhöhen."
                 }
             }
+        },
+        "error": {
+            "infrared_unavailable": "Die HA-Infrarot-Plattform ist nicht verfügbar (benötigt Home Assistant 2026.4 oder neuer).",
+            "not_an_emitter": "Diese Infrarot-Entität kann nicht senden (nur Empfänger). Bitte einen Infrarot-Sender wählen."
         }
     },
     "entity": {

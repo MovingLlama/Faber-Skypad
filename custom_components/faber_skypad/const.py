@@ -3,7 +3,7 @@
 DOMAIN = "faber_skypad"
 
 # Konfigurations-Schlüssel
-CONF_REMOTE_ENTITY = "remote_entity"
+CONF_REMOTE_ENTITY = "remote_entity"   # Sender: remote.* (z. B. Broadlink) oder infrared.*
 CONF_POWER_SENSOR = "power_sensor"
 CONF_SYNC_DELAY = "sync_delay"   # Sperrzeit (s) der Zustandserkennung nach eigenen Befehlen
 
@@ -19,6 +19,33 @@ CMD_INCREASE = "JgASABkXRxcXFxcYRhcYQ0ctMAANBQ=="
 CMD_DECREASE = "JgASABgtMBYXFxgtLxcXWi8tLwANBQ=="
 CMD_BOOST = "JgASABgYLy0XFxgWLy4XQzBDLwANBQ=="
 CMD_LIGHT = "JgAUABkXFxYwLRgWFxcwWRgWFxdIAA0F"
+
+# Sender-Domains
+SENDER_DOMAIN_REMOTE = "remote"
+SENDER_DOMAIN_INFRARED = "infrared"
+
+# Rohzeiten für die HA-Infrarot-Plattform (µs, positiv = Puls, negativ = Pause).
+# Aus den Broadlink-Codes oben umgerechnet (Einheit 269/8192 ms), die
+# Schluss-Pause 0x0d05 (~109 ms) ist weggelassen. broadlink_b64_to_raw() in
+# ir_sender.py liefert genau diese Werte (siehe tests/test_ir_sender.py).
+IR_RAW_TURN_ON_OFF = (788, -788, 755, -1478, 1543, -755, 788, -755, 722, -1510, 1543, -2200, 788, -1445, 788, -755, 1543)
+IR_RAW_INCREASE = (821, -755, 2331, -755, 755, -755, 755, -788, 2299, -755, 788, -2200, 2331, -1478, 1576)
+IR_RAW_DECREASE = (788, -1478, 1576, -722, 755, -755, 788, -1478, 1543, -755, 755, -2955, 1543, -1478, 1543)
+IR_RAW_BOOST = (788, -788, 1543, -1478, 755, -755, 788, -722, 1543, -1510, 755, -2200, 1576, -2200, 1543)
+IR_RAW_LIGHT = (821, -755, 755, -722, 1576, -1478, 788, -722, 755, -755, 1576, -2922, 788, -722, 755, -755, 2364)
+
+# Zuordnung Broadlink-Code -> Rohzeiten
+IR_RAW_TIMINGS = {
+    CMD_TURN_ON_OFF: IR_RAW_TURN_ON_OFF,
+    CMD_INCREASE: IR_RAW_INCREASE,
+    CMD_DECREASE: IR_RAW_DECREASE,
+    CMD_BOOST: IR_RAW_BOOST,
+    CMD_LIGHT: IR_RAW_LIGHT,
+}
+
+IR_CARRIER_FREQUENCY = 38000   # Trägerfrequenz (Hz)
+IR_REPEATS = 3                 # Sendungen pro Befehl (entspricht hold_secs 0,4 s beim Broadlink)
+IR_REPEAT_GAP_US = 110000      # Pause (µs) zwischen den Wiederholungen
 
 # Logik & Kalibrierung Einstellungen
 SPEED_MAPPING = {
