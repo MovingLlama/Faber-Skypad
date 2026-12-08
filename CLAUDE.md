@@ -57,4 +57,4 @@ custom_components/faber_skypad/
 
 ## Release
 
-Jeder Push auf `main` erzeugt über `.github/workflows/release.yml` automatisch ein GitHub-Release `v<MAJOR_MINOR>.<run_number - OFFSET>` (aktuell `MAJOR_MINOR="1.4"`, `OFFSET=14`) mit `faber_skypad.zip`. Die Version in `manifest.json` wird nur im ZIP überschrieben; der Wert im Repo ist veraltet. Für einen neuen Minor-Sprung `MAJOR_MINOR` und `OFFSET` im Workflow anpassen.
+Jeder Push auf `main` erzeugt über `.github/workflows/release.yml` automatisch ein GitHub-Release `v<MAJOR_MINOR>.<run_number - OFFSET>` (aktuell `MAJOR_MINOR="1.5"`, `OFFSET=37` → erster Lauf danach = v1.5.0) mit `faber_skypad.zip`. Die Version in `manifest.json` wird nur im ZIP überschrieben; der Wert im Repo ist veraltet. Für einen neuen Minor-Sprung `MAJOR_MINOR` und `OFFSET` (= nächste Run-Nummer des Workflows) anpassen.

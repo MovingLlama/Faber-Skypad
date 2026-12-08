@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.3.0
+## 1.5.0
 
 - **Neu:** Senden über die native Home-Assistant-Infrarot-Plattform (`infrared.*`, ab HA 2026.4), z. B. ESPHome mit Seeed XIAO IR Mate, zusätzlich zu `remote.*` (Broadlink).
   - Die Faber-Codes werden als Rohzeiten (µs, 38 kHz) gesendet, je Befehl 3× mit ~110 ms Pause (entspricht `hold_secs` 0,4 s beim Broadlink).
