@@ -30,7 +30,6 @@ from .const import (
     CMD_BOOST,
     CMD_LIGHT,
     DEFAULT_DELAY,
-    CMD_HOLD_SECS,
     SPEED_MAPPING,
     PRESET_BOOST,
     MATCH_TOLERANCE,
@@ -49,6 +48,8 @@ from .const import (
     COMMAND_SETTLE_TIME,
     RETRY_CHECK_DELAY,
 )
+
+from .ir_sender import async_send_ir
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -884,18 +885,8 @@ class FaberFan(FanEntity):
         return power if power is not None else 0.0
 
     async def _send_command_raw(self, command):
-        """Sendet einen Befehl an die Remote mit Hold-Zeit."""
-        cmd_formatted = command if command.startswith("b64:") else f"b64:{command}"
-        await self.hass.services.async_call(
-            "remote",
-            "send_command",
-            {
-                "entity_id": self._remote_entity,
-                "command": [cmd_formatted],
-                "hold_secs": CMD_HOLD_SECS,
-            },
-            blocking=True,
-        )
+        """Sendet einen Befehl über den Sender (remote.* mit Hold-Zeit oder infrared.*)."""
+        await async_send_ir(self.hass, self._remote_entity, command)
 
     # --- NORMALE STEUERUNG ---
 

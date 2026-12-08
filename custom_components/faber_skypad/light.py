@@ -16,8 +16,8 @@ from .const import (
     CONF_REMOTE_ENTITY,
     CMD_LIGHT,
     DEFAULT_DELAY,
-    CMD_HOLD_SECS,
 )
+from .ir_sender import async_send_ir
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -87,7 +87,7 @@ class FaberLight(LightEntity):
             self.async_write_ha_state()
     
     async def _send_command(self, command):
-        """Sendet einen Befehl an die Remote."""
+        """Sendet einen Befehl über den Sender (remote.* oder infrared.*)."""
         if not command:
             _LOGGER.warning("Kein Befehl für Licht konfiguriert (CMD_LIGHT ist leer).")
             return
@@ -96,18 +96,8 @@ class FaberLight(LightEntity):
         if self._runtime_data.fan_entity:
             await self._runtime_data.fan_entity.send_command_with_retry(command)
         else:
-            cmd_formatted = command if command.startswith("b64:") else f"b64:{command}"
-            _LOGGER.debug("Sende Licht-Befehl direkt an %s: %s (Hold: %ss)", self._remote_entity, cmd_formatted, CMD_HOLD_SECS)
-            await self.hass.services.async_call(
-                "remote",
-                "send_command",
-                {
-                    "entity_id": self._remote_entity,
-                    "command": [cmd_formatted],
-                    "hold_secs": CMD_HOLD_SECS,
-                },
-                blocking=True
-            )
+            _LOGGER.debug("Sende Licht-Befehl direkt an %s", self._remote_entity)
+            await async_send_ir(self.hass, self._remote_entity, command)
             await asyncio.sleep(DEFAULT_DELAY)
 
     def _is_calibrating(self) -> bool:

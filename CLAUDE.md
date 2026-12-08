@@ -4,17 +4,18 @@ Diese Datei gibt Claude Code Orientierung für die Arbeit in diesem Repository.
 
 ## Projektüberblick
 
-Home-Assistant-Custom-Integration (`domain: faber_skypad`) zur Steuerung einer Faber-Skypad-Dunstabzugshaube per IR/RF über eine vorhandene `remote.*`-Entität (z. B. Broadlink). Die Haube meldet keinen Status zurück – optional wird der Zustand über einen Leistungssensor (Watt) bzw. einen Binärsensor erkannt. Verteilung über HACS (`hacs.json`) oder manuelles Kopieren nach `custom_components/`.
+Home-Assistant-Custom-Integration (`domain: faber_skypad`) zur Steuerung einer Faber-Skypad-Dunstabzugshaube per IR über eine vorhandene `remote.*`-Entität (z. B. Broadlink) oder einen Sender der nativen HA-Infrarot-Plattform (`infrared.*`, ab HA 2026.4, z. B. ESPHome). Die Haube meldet keinen Status zurück – optional wird der Zustand über einen Leistungssensor (Watt) bzw. einen Binärsensor erkannt. Verteilung über HACS (`hacs.json`) oder manuelles Kopieren nach `custom_components/`.
 
-Reines Python, keine externen Requirements, keine Tests, kein Linter/Build-Setup. Testen erfolgt nur in einer echten Home-Assistant-Instanz.
+Reines Python, keine externen Requirements, kein Linter/Build-Setup. Unit-Tests nur für `ir_sender.py` (`python -m unittest discover -s tests`, laufen ohne HA-Installation über Stubs); alles andere wird in einer echten Home-Assistant-Instanz getestet.
 
 ## Struktur
 
 ```
 custom_components/faber_skypad/
   __init__.py       Setup/Unload/Reload, FaberRuntimeData, Config-Migration v1 -> v2
-  config_flow.py    ConfigFlow (VERSION = 2) + OptionsFlow: remote_entity (Pflicht), power_sensor (optional), sync_delay (nur Options)
-  const.py          IR-Codes (Base64), Timing, SPEED_MAPPING, Kalibrier-/Matching-Schwellen
+  config_flow.py    ConfigFlow (VERSION = 2) + OptionsFlow: remote_entity (Pflicht, remote.* oder infrared.*), power_sensor (optional), sync_delay (nur Options)
+  const.py          IR-Codes (Base64) + Rohzeiten (IR_RAW_*), Timing, SPEED_MAPPING, Kalibrier-/Matching-Schwellen
+  ir_sender.py      Zentrale Sendefunktion async_send_ir (remote vs. infrared), broadlink_b64_to_raw, validate_sender
   fan.py            Kernlogik: Steuerung, Leistungs-Matching, Befehls-Retry, Kalibrierung, Nachlauf, Boost
   light.py          Licht (optimistischer Zustand, Toggle-Befehl CMD_LIGHT)
   switch.py         "Automatic Timer" (Nachlauf an/aus) + "Calibration" (Start/Abbruch)
@@ -33,7 +34,7 @@ custom_components/faber_skypad/
 
 - **Geteilter Zustand:** `FaberRuntimeData` liegt in `hass.data[DOMAIN][entry_id]["runtime_data"]`. Enthält Nachlauf-Status (`run_on_enabled`, `run_on_seconds`, `run_on_active`, `run_on_finish_time`) sowie Referenzen auf `fan_entity` und `light_entity`. Entitäten, die auf Änderungen reagieren müssen, registrieren sich via `register_listener`; Änderungen werden mit `trigger_update()` verteilt.
 - **Fan ist die zentrale Entität.** Switches, Buttons und Light greifen direkt auf `runtime_data.fan_entity` zu (inkl. privater Attribute wie `_is_calibrating`, `_power_profile`). Nachlauf-/Timer-Entitäten halten keinen eigenen Zustand, sondern lesen `runtime_data`.
-- **Befehle senden:** `remote.send_command` mit `command: ["b64:<code>"]` und `hold_secs = CMD_HOLD_SECS` (0.4 s). Die IR-Codes sind fest in `const.py` hinterlegt. Nach jedem Befehl `DEFAULT_DELAY` (0.75 s) Pause. Fan und Light serialisieren ihre Steuerbefehle über `_command_lock` (öffentliche `async_*`-Methoden nehmen den Lock, interne Aufrufe nutzen die `_async_*`-Varianten) – gleichzeitige Service-Aufrufe würden sonst mehrfach umschalten. Pro Befehl existiert höchstens ein Retry-Prüf-Timer. Die Haube kennt nur Toggle-Befehle (`TURN_ON_OFF`, `LIGHT`) sowie `INCREASE`/`DECREASE`/`BOOST` – der HA-Zustand ist daher immer optimistisch/abgeleitet.
+- **Befehle senden:** Ausschließlich über `ir_sender.async_send_ir(hass, entity_id, CMD_*)`. Entscheidung nach Domain der Sender-Entität: `remote.*` → `remote.send_command` mit `command: ["b64:<code>"]` und `hold_secs = CMD_HOLD_SECS` (0.4 s); `infrared.*` → `infrared.async_send_command` mit eigener `InfraredCommand`-Unterklasse (Rohzeiten aus `IR_RAW_TIMINGS`, 38 kHz, 3× mit `IR_REPEAT_GAP_US` Pause in der Zeitfolge, `repeat_count` = 0). `get_raw_timings()` liefert je nach `infrared-protocols`-Version `Timing`-Paare (1.x, HA 2026.4) oder vorzeichenbehaftete µs-Werte (≥ 2.0). HA-Infrarot-Module nur lazy importieren (`after_dependencies`, Integration muss ohne laufen). Die IR-Codes sind fest in `const.py` hinterlegt; neue Codes brauchen auch Rohzeiten (Test prüft Übereinstimmung mit `broadlink_b64_to_raw`). Nach jedem Befehl `DEFAULT_DELAY` (0.75 s) Pause. Fan und Light serialisieren ihre Steuerbefehle über `_command_lock` (öffentliche `async_*`-Methoden nehmen den Lock, interne Aufrufe nutzen die `_async_*`-Varianten) – gleichzeitige Service-Aufrufe würden sonst mehrfach umschalten. Pro Befehl existiert höchstens ein Retry-Prüf-Timer. Die Haube kennt nur Toggle-Befehle (`TURN_ON_OFF`, `LIGHT`) sowie `INCREASE`/`DECREASE`/`BOOST` – der HA-Zustand ist daher immer optimistisch/abgeleitet.
 - **Retry-Logik (`fan.send_command_with_retry`):** Nur mit Leistungssensor und außerhalb der Kalibrierung. Merkt sich die Leistung vor dem Befehl; ändert sie sich nach 10 s (bzw. Sync-Verzögerung) nicht um ≥ 3 W, wird der Befehl erneut gesendet (höchstens `CMD_MAX_RETRIES`). Liefert der Sensor keinen Wert (z. B. falsche Entity-ID), wird ohne Retry gesendet – sonst würde jeder Retry das Gerät erneut umschalten. Auch Lichtbefehle laufen darüber.
 - **Leistungs-Matching (`_match_power` → `_apply_detection`):**
   - Unkalibriert (`fan_1 == 0`): nur an/aus (`off + FALLBACK_THRESHOLD`), laufende Stufe bleibt erhalten.
@@ -56,4 +57,4 @@ custom_components/faber_skypad/
 
 ## Release
 
-Jeder Push auf `main` erzeugt über `.github/workflows/release.yml` automatisch ein GitHub-Release `v<MAJOR_MINOR>.<run_number - OFFSET>` (aktuell `MAJOR_MINOR="1.4"`, `OFFSET=14`) mit `faber_skypad.zip`. Die Version in `manifest.json` wird nur im ZIP überschrieben; der Wert im Repo ist veraltet. Für einen neuen Minor-Sprung `MAJOR_MINOR` und `OFFSET` im Workflow anpassen.
+Jeder Push auf `main` erzeugt über `.github/workflows/release.yml` automatisch ein GitHub-Release `v<MAJOR_MINOR>.<run_number - OFFSET>` (aktuell `MAJOR_MINOR="1.5"`, `OFFSET=37` → erster Lauf danach = v1.5.0) mit `faber_skypad.zip`. Die Version in `manifest.json` wird nur im ZIP überschrieben; der Wert im Repo ist veraltet. Für einen neuen Minor-Sprung `MAJOR_MINOR` und `OFFSET` (= nächste Run-Nummer des Workflows) anpassen.

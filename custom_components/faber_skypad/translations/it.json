@@ -4,10 +4,17 @@
             "user": {
                 "title": "Faber Skypad",
                 "data": {
-                    "remote_entity": "Entità remota",
+                    "remote_entity": "Trasmettitore (remote o infrarossi)",
                     "power_sensor": "Sensore di potenza"
+                },
+                "data_description": {
+                    "remote_entity": "Entità remote (es. Broadlink) o trasmettitore della piattaforma infrarossi di HA (es. ESPHome)."
                 }
             }
+        },
+        "error": {
+            "infrared_unavailable": "La piattaforma infrarossi di HA non è disponibile (richiede Home Assistant 2026.4 o successivo).",
+            "not_an_emitter": "Questa entità infrarossi non può trasmettere (solo ricevitore). Selezionare un trasmettitore infrarossi."
         }
     },
     "options": {
@@ -15,14 +22,19 @@
             "init": {
                 "title": "Faber Skypad",
                 "data": {
-                    "remote_entity": "Entità remota",
+                    "remote_entity": "Trasmettitore (remote o infrarossi)",
                     "power_sensor": "Sensore di potenza",
                     "sync_delay": "Ritardo di sincronizzazione dopo i comandi"
                 },
                 "data_description": {
+                    "remote_entity": "Entità remote (es. Broadlink) o trasmettitore della piattaforma infrarossi di HA (es. ESPHome).",
                     "sync_delay": "Per quanto tempo (secondi) dopo un comando il sensore di potenza non può correggere lo stato. Aumentare per sensori con aggiornamenti lenti."
                 }
             }
+        },
+        "error": {
+            "infrared_unavailable": "La piattaforma infrarossi di HA non è disponibile (richiede Home Assistant 2026.4 o successivo).",
+            "not_an_emitter": "Questa entità infrarossi non può trasmettere (solo ricevitore). Selezionare un trasmettitore infrarossi."
         }
     },
     "entity": {

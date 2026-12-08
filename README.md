@@ -38,16 +38,17 @@ Go to **Settings -> Devices & Services -> Add Integration** and search for **Fab
 
 ### **Required Entities**
 
-*   **Remote Entity:** A `remote.*` entity that sends the IR commands (e.g., Broadlink).
-    *   The IR codes for the Faber Skypad (`TURN_ON_OFF`, `INCREASE`, `DECREASE`, `BOOST`, `LIGHT`) are built into the integration and sent as raw Base64 codes (`b64:...` via `remote.send_command`). No commands need to be learned or stored in the remote.
-    *   The remote integration must therefore support sending `b64:` codes (e.g., Broadlink).
+*   **Transmitter (remote or infrared):** The entity that sends the IR commands. Two kinds are supported:
+    *   **`remote.*`** (e.g., Broadlink): The IR codes for the Faber Skypad (`TURN_ON_OFF`, `INCREASE`, `DECREASE`, `BOOST`, `LIGHT`) are built into the integration and sent as raw Base64 codes (`b64:...` via `remote.send_command`, held for 0.4 s). The remote integration must therefore support sending `b64:` codes.
+    *   **`infrared.*`** (native Home Assistant infrared platform, HA 2026.4 or newer, e.g., an ESPHome device with an IR transmitter such as the Seeed XIAO IR Mate): The same codes are sent as raw timings (38 kHz) via the infrared API, each command three times with a ~110 ms pause (equivalent to the 0.4 s hold on Broadlink). Only infrared **emitters** can be selected; receive-only infrared entities are rejected.
+    *   No commands need to be learned or stored. Calibration, retries, state detection and the run-on timer work the same with both transmitters.
 
 ### **Optional Entities**
 
 *   **Power Sensor:** A sensor that measures the current power consumption in Watts (e.g., Shelly Plug S, Shelly 1PM).
     *   *Alternatively:* A binary sensor (On/Off) if power measurement is not possible (limited functionality).
 
-Both entities can be changed later via **Configure** on the integration; the power sensor can also be removed there.
+Both entities (including switching between a remote and an infrared transmitter) can be changed later via **Configure** on the integration; the power sensor can also be removed there.
 
 **Sync delay after commands** (Configure, default 8 s): after sending a command, the power sensor may not correct the fan/light state for this many seconds, and failed commands are only retried after this time (at least 10 s). Increase it if your power sensor reports slowly and the state briefly jumps back after switching the light or fan.
 
